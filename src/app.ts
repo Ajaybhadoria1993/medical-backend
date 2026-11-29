@@ -43,6 +43,8 @@ const checkDependency = (
   ]).catch(() => 'down' as const);
 
 const app = express();
+// One reverse proxy sits in front, so req.ip must be the caller it reports, not the proxy.
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 
 app.use(express.static(path.join(process.cwd(), 'public')));
