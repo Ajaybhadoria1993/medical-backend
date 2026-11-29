@@ -41,24 +41,13 @@ const SESSION_CACHE_TTL_SECS = envConfig.SESSION_CACHE_TTL_SECS;
 // Controlled by environment variables (if true, always use fixed OTP and skip SMS sending)
 const IS_BYPASS_ENABLED = envConfig.OTP_BYPASS_ENABLED;
 const FIXED_OTP = envConfig.OTP_FIXED;
-const BYPASS_TEST_MOBILE = envConfig.BYPASS_TEST_MOBILE;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-/**
- * Single helper for OTP bypass (global dev bypass OR test number from BYPASS_TEST_MOBILE).
- */
-function isOtpBypass(mobile?: string, otp?: string): boolean {
-  const isTargetNumber =
-    Boolean(BYPASS_TEST_MOBILE) &&
-    Boolean(mobile) &&
-    normaliseMobile(mobile as string) ===
-      normaliseMobile(BYPASS_TEST_MOBILE as string);
-  const bypassApplicable = IS_BYPASS_ENABLED || isTargetNumber;
-
-  if (!bypassApplicable) return false;
-  if (otp !== undefined) return otp === FIXED_OTP;
-  return true;
+/** Development bypass, on only with OTP_BYPASS_ENABLED; no mobile number is exempt on its own. */
+function isOtpBypass(otp?: string): boolean {
+  if (!IS_BYPASS_ENABLED) return false;
+  return otp === undefined || otp === FIXED_OTP;
 }
 
 /**
@@ -91,7 +80,7 @@ export class PatientAuthService {
    */
   static async sendOtp(mobile: string) {
     const normalised = normaliseMobile(mobile);
-    const bypassMode = isOtpBypass(normalised);
+    const bypassMode = isOtpBypass();
 
     // 1️⃣ Redis rate limit — max 5 sends per 10-min window per mobile (skipped for bypass)
     if (!bypassMode) {
@@ -166,7 +155,7 @@ export class PatientAuthService {
       resendCount: 0,
     });
 
-    // 5️⃣ Send the OTP on WhatsApp (skipped in development or test bypass).
+    // 5️⃣ Send the OTP on WhatsApp (skipped in bypass mode).
     //    Awaited so that a delivery failure surfaces as a 502 rather than
     //    silently returning "OTP sent" while the patient receives nothing.
     if (!bypassMode) {
@@ -224,7 +213,7 @@ export class PatientAuthService {
     const normalised = normaliseMobile(mobile);
 
     // 1️⃣ Find matching token record (bypassed when isOtpBypass is true)
-    if (!isOtpBypass(normalised, otp)) {
+    if (!isOtpBypass(otp)) {
       const otpHash = hashToken(otp);
 
       const [record] = await database
@@ -423,9 +412,9 @@ export class PatientAuthService {
    */
   static async resendOtp(mobile: string) {
     const normalised = normaliseMobile(mobile);
-    const bypassMode = isOtpBypass(normalised);
+    const bypassMode = isOtpBypass();
 
-    // 1️⃣ Rate limit check (shared with sendOtp, skipped for bypass numbers)
+    // 1️⃣ Rate limit check (shared with sendOtp, skipped in bypass mode)
     if (!bypassMode) {
       const rateKey = `${OTP_RATE_REDIS_PREFIX}:${normalised}`;
       const sendCount = await redisClient.incr(rateKey);

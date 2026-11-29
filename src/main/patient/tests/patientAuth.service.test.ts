@@ -160,4 +160,28 @@ describe('PatientAuthService - Bypass Tests for 9999999999', () => {
       expect(sendWhatsAppOtp).not.toHaveBeenCalled();
     });
   });
+
+  describe('with OTP_BYPASS_ENABLED=false', () => {
+    it('rejects 000000 for every mobile, former test numbers included', async () => {
+      const previous = process.env.OTP_BYPASS_ENABLED;
+      process.env.OTP_BYPASS_ENABLED = 'false';
+      try {
+        let attempt: Promise<unknown> | undefined;
+        jest.isolateModules(() => {
+          const db = require('../../../configurations/dbConnection').database;
+          db.select = jest.fn().mockReturnValue(createSelectChain([]));
+          const {
+            PatientAuthService: Service,
+          } = require('../services/patientAuth.service');
+          attempt = Service.verifyOtp('9999999999', '000000');
+        });
+        await expect(attempt).rejects.toThrow(
+          'Invalid OTP. Please check and try again.'
+        );
+      } finally {
+        if (previous === undefined) delete process.env.OTP_BYPASS_ENABLED;
+        else process.env.OTP_BYPASS_ENABLED = previous;
+      }
+    });
+  });
 });

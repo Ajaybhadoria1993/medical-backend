@@ -104,7 +104,6 @@ interface EnvConfigType {
   MEDICINE_DB_URL: string;
 
   OTP_BYPASS_ENABLED: boolean;
-  BYPASS_TEST_MOBILE: string;
   OTP_FIXED: string;
   OTP_EXPIRY_MS: number;
   OTP_RESEND_COOLDOWN_SECS: number;
@@ -310,7 +309,6 @@ export const envConfig: EnvConfigType = {
   OTP_BYPASS_ENABLED: process.env.OTP_BYPASS_ENABLED
     ? process.env.OTP_BYPASS_ENABLED === 'true'
     : true,
-  BYPASS_TEST_MOBILE: process.env.BYPASS_TEST_MOBILE || '9999999999',
   OTP_FIXED: process.env.OTP_FIXED || '000000',
   OTP_EXPIRY_MS: process.env.OTP_EXPIRY_MS
     ? parseInt(process.env.OTP_EXPIRY_MS, 10)
