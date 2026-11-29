@@ -413,7 +413,8 @@ const plans: PlanSeed[] = [
       {
         featureKey: 'chatbot_support',
         displayName: 'Customer Support',
-        description: 'Email & 24/7 AI Chatbot',
+        // Restore with the AI integration: description: 'Email & 24/7 AI Chatbot',
+        description: 'Email support',
         limitValue: null,
         isUnlimited: false,
         enabled: true,
@@ -664,7 +665,8 @@ const plans: PlanSeed[] = [
       {
         featureKey: 'priority_support',
         displayName: 'Customer Support',
-        description: 'Priority Email & 24/7 AI Chatbot',
+        // Restore with the AI integration: description: 'Priority Email & 24/7 AI Chatbot',
+        description: 'Priority email support',
         limitValue: null,
         isUnlimited: false,
         enabled: true,
