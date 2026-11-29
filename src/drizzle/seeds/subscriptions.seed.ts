@@ -586,7 +586,8 @@ const plans: PlanSeed[] = [
       {
         featureKey: 'smart_prescriptions',
         displayName: 'Smart Prescriptions & EMR',
-        description: 'Custom-branded Rx & OCR Scan',
+        // Restore with the AI integration: description: 'Custom-branded Rx & OCR Scan',
+        description: 'Custom-branded prescriptions',
         limitValue: null,
         isUnlimited: false,
         enabled: true,
