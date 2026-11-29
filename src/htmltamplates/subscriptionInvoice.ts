@@ -200,8 +200,7 @@ export const subscriptionInvoiceTemplate = `
     </div>
   </div>
   <div class="company-details">
-    <strong>MediArogya</strong><br>
-    <strong>GSTIN: </strong>23AAFCI1029R1ZF
+    <strong>MediArogya</strong>
   </div>
   <div class="info-grid">
     <div class="info-box">
