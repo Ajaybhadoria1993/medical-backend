@@ -57,6 +57,10 @@ export const requireTurnstile = (force: boolean = true) => {
         const isValid = await verifyTurnstileToken(turnstileToken, clientIp);
         if (!isValid) {
           logger.warn(`Invalid Turnstile token from ${clientIp}`);
+          throw new HttpError(
+            400,
+            'Security verification failed. Please complete the CAPTCHA again.'
+          );
         }
       }
 
