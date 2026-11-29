@@ -26,7 +26,7 @@ export const doctorStatusChangeTemplate = ({
   loginUrl = process.env.FRONTEND_URL
     ? `${process.env.FRONTEND_URL}/login`
     : 'https://www.mediarogya.in/app/login',
-  supportEmail = 'bhadoriaajay99@gmail.com',
+  supportEmail = 'support@alphatechnoit.com',
 }: DoctorStatusChangeParams): string => {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {

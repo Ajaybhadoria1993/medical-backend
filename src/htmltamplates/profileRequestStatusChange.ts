@@ -11,7 +11,7 @@ export const profileRequestStatusChangeTemplate = ({
   doctorName,
   status,
   rejectionReason,
-  supportEmail = 'bhadoriaajay99@gmail.com',
+  supportEmail = 'support@alphatechnoit.com',
 }: ProfileRequestStatusParams): string => {
   const isApproved = status === 'approved';
   const formattedDoctorName = doctorName.replace(/^[Dd]r\.?\s*/i, '').trim();

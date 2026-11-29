@@ -288,7 +288,7 @@ export const subscriptionInvoiceTemplate = `
   </div>
   <div class="footer">
     This is a computer-generated invoice.<br>
-    For queries: bhadoriaajay99@gmail.com
+    For queries: support@alphatechnoit.com
 </div>
 </body>
 </html>

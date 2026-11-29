@@ -87,9 +87,7 @@ export const getEmailImages = () => ({
 
 export const getSupportInfo = (support?: SupportInfo) => ({
   email:
-    support?.email ||
-    process.env.SUPPORT_EMAIL ||
-    'bhadoriaajay99@gmail.com',
+    support?.email || process.env.SUPPORT_EMAIL || 'support@alphatechnoit.com',
   phone: support?.phone || process.env.SUPPORT_PHONE || '+91 8602911113',
 });
 

@@ -175,7 +175,7 @@ class LoginAlertQueue {
     }
 
     const supportEmail =
-      process.env.SUPPORT_EMAIL || 'bhadoriaajay99@gmail.com';
+      process.env.SUPPORT_EMAIL || 'support@alphatechnoit.com';
     const supportPhone = process.env.SUPPORT_PHONE || '+91 8602911113';
     return renderEmailLayout({
       title: 'Login Alert',
