@@ -184,4 +184,100 @@ describe('PatientAuthService - Bypass Tests for 9999999999', () => {
       }
     });
   });
+
+  describe('app store reviewer login', () => {
+    const REVIEWER = '9876500000';
+    const OTHER = '9876511111';
+    const saved = { ...process.env };
+
+    afterEach(() => {
+      process.env = { ...saved };
+    });
+
+    /** The service loaded afresh with bypass off and the given review settings. */
+    const load = (mobile: string, otp: string) => {
+      process.env.OTP_BYPASS_ENABLED = 'false';
+      process.env.REVIEW_LOGIN_MOBILE = mobile;
+      process.env.REVIEW_LOGIN_OTP = otp;
+      let loaded: any;
+      jest.isolateModules(() => {
+        const db = require('../../../configurations/dbConnection').database;
+        db.select = jest.fn().mockReturnValue(createSelectChain([]));
+        db.delete = jest
+          .fn()
+          .mockReturnValue({ where: jest.fn().mockResolvedValue(undefined) });
+        const values = jest.fn().mockResolvedValue(undefined);
+        db.insert = jest.fn().mockReturnValue({ values });
+        loaded = {
+          db,
+          Service: require('../services/patientAuth.service')
+            .PatientAuthService,
+          send: require('../../../utils/smsClient').sendWhatsAppOtp,
+          redis: require('../../../configurations/redisConfig'),
+          hash: require('../../../utils/authUtils').hashToken,
+          values,
+        };
+      });
+      return loaded;
+    };
+
+    it('sendOtp stores the review OTP, sends nothing and does not reveal it', async () => {
+      const { Service, send, values, hash } = load(REVIEWER, '482913');
+
+      const result = await Service.sendOtp(REVIEWER);
+
+      expect(send).not.toHaveBeenCalled();
+      expect(values).toHaveBeenCalledWith(
+        expect.objectContaining({ tokenHash: hash('482913') })
+      );
+      expect(result.message).not.toContain('482913');
+    });
+
+    it('resendOtp keeps the review OTP and sends nothing', async () => {
+      const { Service, send, values, hash, db } = load(REVIEWER, '482913');
+      db.select = jest.fn().mockReturnValue(createSelectChain([]));
+      db.select.mockReturnValue(
+        createSelectChain([
+          { id: 'token-1', resendCount: 0, createdAt: new Date(0) },
+        ])
+      );
+      const set = jest
+        .fn()
+        .mockReturnValue({ where: jest.fn().mockResolvedValue(undefined) });
+      db.update = jest.fn().mockReturnValue({ set });
+
+      const result = await Service.resendOtp(REVIEWER);
+
+      expect(send).not.toHaveBeenCalled();
+      expect(values).not.toHaveBeenCalled();
+      expect(set).toHaveBeenCalledWith(
+        expect.objectContaining({ tokenHash: hash('482913') })
+      );
+      expect(result.message).not.toContain('482913');
+    });
+
+    it('still sends a WhatsApp OTP to every other number', async () => {
+      const { Service, send } = load(REVIEWER, '482913');
+      await Service.sendOtp(OTHER);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['', ''],
+      [REVIEWER, ''],
+      [REVIEWER, '1234'],
+    ])('is off for mobile "%s" and OTP "%s"', async (mobile, otp) => {
+      const { Service, send } = load(mobile, otp);
+      await Service.sendOtp(REVIEWER);
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops guessing after the attempt limit', async () => {
+      const { Service, redis } = load(REVIEWER, '482913');
+      redis.incr.mockResolvedValueOnce(11);
+      await expect(Service.verifyOtp(REVIEWER, '000000')).rejects.toThrow(
+        'Too many attempts'
+      );
+    });
+  });
 });

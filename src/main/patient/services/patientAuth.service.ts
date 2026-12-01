@@ -42,12 +42,23 @@ const SESSION_CACHE_TTL_SECS = envConfig.SESSION_CACHE_TTL_SECS;
 const IS_BYPASS_ENABLED = envConfig.OTP_BYPASS_ENABLED;
 const FIXED_OTP = envConfig.OTP_FIXED;
 
+// One patient login for app store reviewers, who cannot receive our WhatsApp OTP.
+const REVIEW_MOBILE = envConfig.REVIEW_LOGIN_MOBILE;
+const REVIEW_OTP = envConfig.REVIEW_LOGIN_OTP;
+const REVIEW_MAX_VERIFY_ATTEMPTS = 10;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Development bypass, on only with OTP_BYPASS_ENABLED; no mobile number is exempt on its own. */
 function isOtpBypass(otp?: string): boolean {
   if (!IS_BYPASS_ENABLED) return false;
   return otp === undefined || otp === FIXED_OTP;
+}
+
+/** The reviewer's OTP when `mobile` (normalised) is the reviewer's number, else null. */
+function reviewOtpFor(mobile: string): string | null {
+  if (!/^\d{6}$/.test(REVIEW_OTP)) return null;
+  return mobile === REVIEW_MOBILE ? REVIEW_OTP : null;
 }
 
 /**
@@ -142,7 +153,8 @@ export class PatientAuthService {
       );
 
     // 4️⃣ Generate & store OTP in tokens table
-    const otp = bypassMode ? FIXED_OTP : generateOTP(6);
+    const reviewOtp = reviewOtpFor(normalised);
+    const otp = bypassMode ? FIXED_OTP : (reviewOtp ?? generateOTP(6));
     const otpHash = hashToken(otp);
 
     await database.insert(TokenModel).values({
@@ -155,10 +167,10 @@ export class PatientAuthService {
       resendCount: 0,
     });
 
-    // 5️⃣ Send the OTP on WhatsApp (skipped in bypass mode).
+    // 5️⃣ Send the OTP on WhatsApp (skipped in bypass mode and for the reviewer).
     //    Awaited so that a delivery failure surfaces as a 502 rather than
     //    silently returning "OTP sent" while the patient receives nothing.
-    if (!bypassMode) {
+    if (!bypassMode && !reviewOtp) {
       try {
         await sendWhatsAppOtp(toE164(normalised), otp);
       } catch (err) {
@@ -211,6 +223,21 @@ export class PatientAuthService {
     platform: 'web' | 'ios' | 'android' = 'web'
   ) {
     const normalised = normaliseMobile(mobile);
+
+    // The reviewer's OTP never changes, so cap how often it can be guessed.
+    if (reviewOtpFor(normalised)) {
+      const attemptKey = `${OTP_RATE_REDIS_PREFIX}:review_verify`;
+      const attempts = await redisClient.incr(attemptKey);
+      if (attempts === 1) {
+        await redisClient.expire(attemptKey, OTP_RATE_WINDOW_SECS);
+      }
+      if (attempts > REVIEW_MAX_VERIFY_ATTEMPTS) {
+        throw new HttpError(
+          429,
+          'Too many attempts. Please try again after 10 minutes.'
+        );
+      }
+    }
 
     // 1️⃣ Find matching token record (bypassed when isOtpBypass is true)
     if (!isOtpBypass(otp)) {
@@ -473,7 +500,8 @@ export class PatientAuthService {
     }
 
     // 5️⃣ Generate fresh OTP and update or insert the token row
-    const newOtp = bypassMode ? FIXED_OTP : generateOTP(6);
+    const reviewOtp = reviewOtpFor(normalised);
+    const newOtp = bypassMode ? FIXED_OTP : (reviewOtp ?? generateOTP(6));
     const newOtpHash = hashToken(newOtp);
 
     const newExpiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
@@ -499,10 +527,10 @@ export class PatientAuthService {
       });
     }
 
-    // 6️⃣ Send the OTP on WhatsApp (skipped in bypass mode).
+    // 6️⃣ Send the OTP on WhatsApp (skipped in bypass mode and for the reviewer).
     //    Awaited so delivery failures surface as a 502 rather than
     //    silently returning "OTP resent" while the patient receives nothing.
-    if (!bypassMode) {
+    if (!bypassMode && !reviewOtp) {
       try {
         await sendWhatsAppOtp(toE164(normalised), newOtp);
       } catch (err) {

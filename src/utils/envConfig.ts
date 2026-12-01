@@ -105,6 +105,8 @@ interface EnvConfigType {
 
   OTP_BYPASS_ENABLED: boolean;
   OTP_FIXED: string;
+  REVIEW_LOGIN_MOBILE: string;
+  REVIEW_LOGIN_OTP: string;
   OTP_EXPIRY_MS: number;
   OTP_RESEND_COOLDOWN_SECS: number;
   OTP_MAX_RESEND_COUNT: number;
@@ -310,6 +312,9 @@ export const envConfig: EnvConfigType = {
     ? process.env.OTP_BYPASS_ENABLED === 'true'
     : true,
   OTP_FIXED: process.env.OTP_FIXED || '000000',
+  // No defaults: the app store reviewer login stays off until both are set.
+  REVIEW_LOGIN_MOBILE: process.env.REVIEW_LOGIN_MOBILE || '',
+  REVIEW_LOGIN_OTP: process.env.REVIEW_LOGIN_OTP || '',
   OTP_EXPIRY_MS: process.env.OTP_EXPIRY_MS
     ? parseInt(process.env.OTP_EXPIRY_MS, 10)
     : 10 * 60 * 1000,
